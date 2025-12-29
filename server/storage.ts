@@ -6,6 +6,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserProPlan(id: number, isPro: boolean): Promise<User>;
   
   createProject(project: InsertProject & { userId: number }): Promise<Project>;
   getProject(id: number): Promise<Project | undefined>;
@@ -26,6 +27,11 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async updateUserProPlan(id: number, isPro: boolean): Promise<User> {
+    const [user] = await db.update(users).set({ isPro }).where(eq(users.id, id)).returning();
     return user;
   }
 

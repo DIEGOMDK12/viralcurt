@@ -66,11 +66,14 @@ export async function registerRoutes(
     const buf = (await scryptAsync("123456", salt, 64)) as Buffer;
     const hashedPassword = `${buf.toString("hex")}.${salt}`;
     
-    await storage.createUser({
+    const user = await storage.createUser({
       username: "teste",
       password: hashedPassword,
     });
-    console.log("Test user 'teste' created with password '123456'");
+    
+    // Update user to have active plan (isPro: true)
+    await storage.updateUserProPlan(user.id, true);
+    console.log("Test user 'teste' created with password '123456' - Plano Ativo habilitado");
   }
 
   return httpServer;
