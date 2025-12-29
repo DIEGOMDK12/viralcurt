@@ -4,6 +4,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { processYouTubeVideo } from "./services/videoProcessor";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -54,6 +55,37 @@ export async function registerRoutes(
     if (!project) return res.sendStatus(404);
     if (project.userId !== req.user.id) return res.sendStatus(403);
     res.json(project);
+  });
+
+  // Process video and stream progress via SSE
+  app.post("/api/projects/:id/process", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const projectId = Number(req.params.id);
+    const project = await storage.getProject(projectId);
+
+    if (!project) return res.sendStatus(404);
+    if (project.userId !== req.user.id) return res.sendStatus(403);
+
+    // Set SSE headers
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    // Process in background and stream progress
+    processYouTubeVideo(projectId, project.youtubeUrl, (update) => {
+      res.write(`data: ${JSON.stringify(update)}\n\n`);
+    }).catch((error) => {
+      console.error("Video processing error:", error);
+      res.write(
+        `data: ${JSON.stringify({
+          type: "error",
+          message: error instanceof Error ? error.message : "Processing failed",
+        })}\n\n`
+      );
+    }).finally(() => {
+      res.end();
+    });
   });
 
   // SEED TEST USER

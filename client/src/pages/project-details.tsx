@@ -1,14 +1,24 @@
 import { useProject } from "@/hooks/use-projects";
+import { useProcessProject } from "@/hooks/use-process-project";
 import { Navbar } from "@/components/layout/navbar";
 import { ShinyButton } from "@/components/ui/shiny-button";
-import { Loader2, Download, Share2, ArrowLeft, Play, AlertCircle } from "lucide-react";
+import { Loader2, Download, Share2, ArrowLeft, Play, AlertCircle, Zap } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
 
 export default function ProjectDetails() {
   const [, params] = useRoute("/projects/:id");
   const projectId = parseInt(params?.id || "0");
-  const { data: project, isLoading, error } = useProject(projectId);
+  const { data: project, isLoading, error, refetch } = useProject(projectId);
+  const { process, isProcessing, updates, error: processError } = useProcessProject(projectId);
+  const [showProgress, setShowProgress] = useState(false);
+
+  useEffect(() => {
+    if (updates.length > 0) {
+      setShowProgress(true);
+    }
+  }, [updates]);
 
   if (isLoading) {
     return (
@@ -30,7 +40,16 @@ export default function ProjectDetails() {
     );
   }
 
-  const isProcessing = project.status === "pending" || project.status === "processing";
+  const isProcessing_check = project.status === "pending" || project.status === "processing" || isProcessing;
+
+  const handleProcessClick = async () => {
+    setShowProgress(true);
+    await process();
+    // Refresh project data after processing
+    setTimeout(() => refetch(), 2000);
+  };
+
+  const latestUpdate = updates.length > 0 ? updates[updates.length - 1] : null;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -52,9 +71,9 @@ export default function ProjectDetails() {
                 {project.title}
               </h1>
               <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                isProcessing ? "bg-blue-500/20 text-blue-400" : "bg-green-500/20 text-green-400"
+                isProcessing_check ? "bg-blue-500/20 text-blue-400" : "bg-green-500/20 text-green-400"
               }`}>
-                {isProcessing ? "Processando IA" : "Finalizado"}
+                {isProcessing_check ? "Processando IA" : "Finalizado"}
               </div>
             </div>
             <p className="text-muted-foreground flex items-center gap-2">
@@ -68,6 +87,16 @@ export default function ProjectDetails() {
               <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Viral Score</div>
               <div className="text-3xl font-display font-bold text-gradient">{project.viralScore || 0}</div>
             </div>
+            {project.status === "pending" && (
+              <button
+                onClick={handleProcessClick}
+                disabled={isProcessing}
+                className="flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 disabled:bg-primary/50 text-white rounded-2xl font-bold transition-all"
+              >
+                <Zap className="w-4 h-4" />
+                {isProcessing ? "Processando..." : "Processar Vídeo"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -77,18 +106,31 @@ export default function ProjectDetails() {
           {/* Left Column: Player Placeholder */}
           <div className="lg:col-span-2 space-y-6">
             <div className="aspect-video bg-black rounded-2xl border border-white/10 overflow-hidden relative group">
-              {isProcessing ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm z-20">
+              {isProcessing || showProgress ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm z-20 p-6">
                   <div className="relative">
                     <div className="w-16 h-16 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className="text-xs font-bold text-primary">IA</span>
                     </div>
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Analisando Conteúdo</h3>
-                  <p className="text-muted-foreground text-sm max-w-md text-center">
-                    Nossa IA está assistindo ao vídeo, identificando ganchos e calculando potenciais virais. Isso pode levar alguns minutos.
-                  </p>
+                  <h3 className="text-xl font-bold text-white mb-2">Processando Vídeo</h3>
+                  {latestUpdate && (
+                    <>
+                      <p className="text-muted-foreground text-sm mb-4">{latestUpdate.message}</p>
+                      {latestUpdate.progress !== undefined && (
+                        <div className="w-full max-w-xs bg-white/10 rounded-full h-2 overflow-hidden">
+                          <div
+                            className="bg-primary h-full transition-all duration-300"
+                            style={{ width: `${latestUpdate.progress}%` }}
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {processError && (
+                    <p className="text-red-400 text-sm mt-4">{processError}</p>
+                  )}
                 </div>
               ) : (
                 // Mock Player UI
