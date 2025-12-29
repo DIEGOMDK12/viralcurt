@@ -7,6 +7,7 @@ import Landing from "@/pages/landing";
 import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import ProjectDetails from "@/pages/project-details";
+import Account from "@/pages/account";
 import NotFound from "@/pages/not-found";
 import { useUser } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -33,6 +34,9 @@ function Router() {
       </Route>
       <Route path="/projects/:id">
         {user ? <ProjectDetails /> : <AuthPage />}
+      </Route>
+      <Route path="/account">
+        {user ? <Account /> : <AuthPage />}
       </Route>
 
       <Route component={NotFound} />

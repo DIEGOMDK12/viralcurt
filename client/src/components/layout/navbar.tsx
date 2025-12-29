@@ -29,17 +29,20 @@ export function Navbar() {
           <div className="flex items-center gap-4">
             {user ? (
               <>
-                <div className="hidden md:flex items-center gap-3 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-xs font-bold text-white">
-                    {user.username.charAt(0).toUpperCase()}
+                <Link href="/account">
+                  <div className="hidden md:flex items-center gap-3 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-primary/50 transition-colors cursor-pointer">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-xs font-bold text-white">
+                      {user.username.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-sm font-medium text-muted-foreground">{user.username}</span>
                   </div>
-                  <span className="text-sm font-medium text-muted-foreground">{user.username}</span>
-                </div>
+                </Link>
                 <Button 
                   variant="ghost" 
                   size="icon"
                   onClick={() => logout()}
                   className="text-muted-foreground hover:text-white hover:bg-white/5"
+                  title="Sair"
                 >
                   <LogOut className="w-5 h-5" />
                 </Button>

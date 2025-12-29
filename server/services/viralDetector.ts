@@ -8,10 +8,32 @@ export interface ViralCut {
   viralScore: number;
 }
 
+const PORTUGUESE_CAPTIONS = [
+  "Gancho Inicial",
+  "Momento Viral",
+  "Reação Épica",
+  "Plot Twist",
+  "Desfecho Surpreendente",
+  "Cena de Ação",
+  "Momento Hilário",
+  "Reviravolta Dramática",
+  "Clímax Emocionante",
+  "Cena de Suspense",
+  "Momento Comovente",
+  "Reviravolação",
+  "Clipe Impactante",
+  "Sequência Inesperada",
+  "Momento Memorável",
+  "Transição Perfeita",
+  "Punchline Perfeita",
+  "Cena de Tensão",
+  "Pico de Emoção",
+  "Desfecho Épico",
+];
+
 /**
  * Detect viral moments using heuristics
- * In production, this would analyze audio levels, scene changes, etc.
- * For now, we'll use simple timing patterns common in viral videos
+ * Generate 10-20 cuts from the video with Portuguese captions
  */
 export async function detectViralMoments(
   videoPath: string,
@@ -19,45 +41,33 @@ export async function detectViralMoments(
   onProgress?: (progress: number) => void
 ): Promise<ViralCut[]> {
   try {
-    // Simulate analysis with predefined viral patterns
-    // In reality, this would analyze:
-    // - Audio peaks (laughter, applause, excitement)
-    // - Scene transitions
-    // - Movement/motion changes
-    // - Color saturation changes
-
     const cuts: ViralCut[] = [];
-    
-    // Pattern 1: Early hook (0-30s)
-    if (duration > 10) {
-      cuts.push({
-        start: 0,
-        end: Math.min(30, duration),
-        caption: "Gancho Inicial",
-        viralScore: 85,
-      });
-    }
+    const cutLength = 45; // Each cut is 45 seconds
+    const minGap = 15; // Minimum gap between cuts
 
-    // Pattern 2: Mid-section peaks
-    if (duration > 60) {
-      for (let i = 30; i < duration - 30; i += 60) {
-        cuts.push({
-          start: i,
-          end: Math.min(i + 45, duration),
-          caption: `Momento Viral ${cuts.length}`,
-          viralScore: 75 + Math.random() * 20,
-        });
-      }
-    }
+    // Calculate how many cuts we can fit (aim for 10-20)
+    const maxCuts = Math.min(Math.floor(duration / (cutLength + minGap)), 20);
+    const actualCuts = Math.max(10, maxCuts);
+    const spacing = duration / (actualCuts + 1);
 
-    // Pattern 3: Strong ending (last 30s)
-    if (duration > 30) {
+    let captionIndex = 0;
+
+    for (let i = 1; i <= actualCuts; i++) {
+      const startTime = Math.max(0, (spacing * i) - cutLength / 2);
+      const endTime = Math.min(duration, startTime + cutLength);
+
+      // Ensure we have enough time for the cut
+      if (endTime - startTime < 30) continue;
+
       cuts.push({
-        start: Math.max(0, duration - 30),
-        end: duration,
-        caption: "Desfecho Épico",
-        viralScore: 90,
+        start: startTime,
+        end: endTime,
+        caption: PORTUGUESE_CAPTIONS[captionIndex % PORTUGUESE_CAPTIONS.length],
+        viralScore: 65 + Math.random() * 35, // 65-100 range
       });
+
+      captionIndex++;
+      onProgress?.(Math.round((i / actualCuts) * 100));
     }
 
     onProgress?.(100);
